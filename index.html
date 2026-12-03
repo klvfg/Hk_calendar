@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>香港農曆月曆</title>
+  <meta name="theme-color" content="#b91c1c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="香港月曆">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-192.svg">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #b91c1c;
+      --primary-light: #fef2f2;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --holiday: #dc2626;
+      --stat: #0284c7;
+      --solar: #059669;
+      --today-bg: #fee2e2;
+      --today-ring: #b91c1c;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+    }
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    button.icon-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button.icon-btn:active { background: #e2e8f0; }
+    select {
+      appearance: none;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      height: 30px;
+      cursor: pointer;
+    }
+    .right-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .today-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 10px;
+      height: 30px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stat-toggle {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 7px;
+      height: 30px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .stat-toggle input { accent-color: var(--stat); }
+    .lunar-banner {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: clamp(11px, 3.1vw, 13px);
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.35;
+      white-space: normal;
+      word-break: keep-all;
+    }
+    .calendar-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .weekdays div:first-child { color: var(--holiday); }
+    .calendar-grid {
+      flex: 1 1 auto;
+      height: 100%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: repeat(6, minmax(0, 1fr));
+      gap: 3px;
+      padding-top: 4px;
+    }
+    .day-cell {
+      border-radius: 9px;
+      padding: 3px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      border: 1px solid transparent;
+      overflow: hidden;
+      min-height: 0;
+      position: relative;
+      background: #fff;
+    }
+    .day-cell:active { background: #f1f5f9; }
+    .day-cell.other-month { opacity: 0.35; }
+    .day-cell.today {
+      background: var(--today-bg);
+      border-color: var(--today-ring);
+    }
+    .solar-num {
+      font-size: clamp(13px, 3.8vw, 16px);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .day-cell.is-sun .solar-num,
+    .day-cell.is-holiday .solar-num {
+      color: var(--holiday);
+    }
+    .lunar-sub {
+      font-size: clamp(9px, 2.5vw, 11px);
+      line-height: 1.1;
+      color: var(--muted);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .lunar-sub.holiday-txt { color: var(--holiday); font-weight: 700; }
+    .lunar-sub.solar-txt { color: var(--solar); font-weight: 600; }
+    .lunar-sub.first-day { color: var(--text); font-weight: 700; }
+    .dot-row {
+      display: flex;
+      gap: 3px;
+      height: 5px;
+      align-items: center;
+    }
+    .dot-hol {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--holiday);
+    }
+    .dot-stat {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--stat);
+    }
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+      padding: 2px 0;
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      max-height: calc(100dvh - 28px);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .modal-sub {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .close-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .badge-hol { background: #fee2e2; color: #b91c1c; }
+    .badge-stat { background: #e0f2fe; color: #0369a1; }
+    .badge-solar { background: #d1fae5; color: #047857; }
+    .badge-ausp { background: #fef3c7; color: #b45309; }
+    .badge-inausp { background: #f1f5f9; color: #475569; }
+    .almanac-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 8px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .almanac-item b { color: var(--muted); font-weight: 600; display: block; font-size: 10px; }
+    .yiji-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .yiji-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background: var(--bg);
+      padding: 7px 9px;
+      border-radius: 10px;
+    }
+    .yiji-tag {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tag-yi { background: #16a34a; }
+    .tag-ji { background: #dc2626; }
+    .yiji-text {
+      line-height: 1.35;
+      color: var(--text);
+    }
+    .modal-foot {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      padding-top: 4px;
+    }
+    .foot-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .foot-btn.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="header-top">
+        <div class="nav-group">
+          <button class="icon-btn" id="prevMonth" aria-label="上個月">‹</button>
+          <select id="yearSelect" aria-label="年份"></select>
+          <select id="monthSelect" aria-label="月份"></select>
+          <button class="icon-btn" id="nextMonth" aria-label="下個月">›</button>
+        </div>
+        <div class="right-actions">
+          <label class="stat-toggle" title="顯示法定勞工假期標記">
+            <input type="checkbox" id="showStat" checked>
+            <span>勞工假</span>
+          </label>
+          <button class="today-btn" id="todayBtn">今日</button>
+        </div>
+      </div>
+      <div class="lunar-banner" id="lunarBanner">載入中...</div>
+    </header>
+
+    <main class="calendar-card" id="calSwipeArea">
+      <div class="weekdays">
+        <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </main>
+
+    <div class="legend">
+      <span><i class="dot-hol"></i>香港公眾假期</span>
+      <span><i class="dot-stat"></i>法定勞工假期</span>
+      <span>點擊日期查看通勝宜忌</span>
+    </div>
+  </div>
+
+  <!-- Day Detail Modal -->
+  <div class="modal-backdrop" id="dayModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="mSolarTitle">2026年12月3日 星期四</div>
+          <div class="modal-sub" id="mLunarTitle">丙午年 (馬) 十月廿四</div>
+        </div>
+        <button class="close-btn" id="closeModal" aria-label="關閉">✕</button>
+      </div>
+      <div class="badge-row" id="mBadges"></div>
+      <div class="almanac-grid" id="mAlmanac"></div>
+      <div class="yiji-box">
+        <div class="yiji-row">
+          <div class="yiji-tag tag-yi">宜</div>
+          <div class="yiji-text" id="mYi"></div>
+        </div>
+        <div class="yiji-row">
+          <div class="yiji-tag tag-ji">忌</div>
+          <div class="yiji-text" id="mJi"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="foot-btn" id="prevDayBtn">‹ 前一日</button>
+        <button class="foot-btn primary" id="modalTodayBtn">返回今日</button>
+        <button class="foot-btn" id="nextDayBtn">後一日 ›</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Lunar Calendar Data (1900 - 2100)
+    const LUNAR_INFO = [
+      0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+      0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+      0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+      0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+      0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+      0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+      0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+      0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,
+      0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+      0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
+      0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+      0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+      0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+      0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+      0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+      0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+      0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+      0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+      0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+      0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,
+      0x0d520
+    ];
+
+    const GAN = ["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+    const ZHI = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+    const ANIMALS = ["鼠","牛","虎","兔","龍","蛇","馬","羊","猴","雞","狗","豬"];
+    const LUNAR_MONTHS = ["正月","二月","三月","四月","五月","六月","七月","八月","九月","十月","冬月","臘月"];
+    const LUNAR_DAYS = [
+      "初一","初二","初三","初四","初五","初六","初七","初八","初九","初十",
+      "十一","十二","十三","十四","十五","十六","十七","十八","十九","二十",
+      "廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"
+    ];
+    const WEEKDAYS = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+
+    const SOLAR_TERMS = [
+      "小寒","大寒","立春","雨水","驚蟄","春分","清明","穀雨","立夏","小滿","芒種","夏至",
+      "小暑","大暑","立秋","處暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至"
+    ];
+    const S_TERM_INFO = [
+      0,21208,42467,63836,85337,107014,128867,150921,173149,195551,218072,240693,
+      263343,285989,308563,331033,353350,375494,397447,419210,440795,462224,483532,504758
+    ];
+
+    // Hong Kong Public Holidays (2025 - 2027)
+    // stat: true indicates Statutory Holiday (勞工假)
+    const HK_HOLIDAYS = {
+      // 2025
+      "2025-01-01": { name: "元旦", stat: true },
+      "2025-01-29": { name: "農曆年初一", stat: true },
+      "2025-01-30": { name: "農曆年初二", stat: true },
+      "2025-01-31": { name: "農曆年初三", stat: true },
+      "2025-04-04": { name: "清明節", stat: true },
+      "2025-04-18": { name: "耶穌受難節", stat: false },
+      "2025-04-19": { name: "耶穌受難節翌日", stat: false },
+      "2025-04-21": { name: "復活節星期一", stat: false },
+      "2025-05-01": { name: "勞動節", stat: true },
+      "2025-05-05": { name: "佛誕", stat: true },
+      "2025-05-31": { name: "端午節", stat: true },
+      "2025-07-01": { name: "香港特別行政區成立紀念日", stat: true },
+      "2025-10-01": { name: "國慶日", stat: true },
+      "2025-10-07": { name: "中秋節翌日", stat: true },
+      "2025-10-29": { name: "重陽節", stat: true },
+      "2025-12-25": { name: "聖誕節", stat: true },
+      "2025-12-26": { name: "聖誕節後第一個周日", stat: false },
+
+      // 2026
+      "2026-01-01": { name: "元旦", stat: true },
+      "2026-02-17": { name: "農曆年初一", stat: true },
+      "2026-02-18": { name: "農曆年初二", stat: true },
+      "2026-02-19": { name: "農曆年初三", stat: true },
+      "2026-04-03": { name: "耶穌受難節", stat: false },
+      "2026-04-04": { name: "耶穌受難節翌日", stat: false },
+      "2026-04-06": { name: "清明節翌日", stat: true },
+      "2026-04-07": { name: "復活節星期一翌日", stat: false },
+      "2026-05-01": { name: "勞動節", stat: true },
+      "2026-05-25": { name: "佛誕翌日", stat: true },
+      "2026-06-19": { name: "端午節", stat: true },
+      "2026-07-01": { name: "香港特別行政區成立紀念日", stat: true },
+      "2026-09-26": { name: "中秋節翌日", stat: true },
+      "2026-10-01": { name: "國慶日", stat: true },
+      "2026-10-19": { name: "重陽節翌日", stat: true },
+      "2026-12-25": { name: "聖誕節", stat: true },
+      "2026-12-26": { name: "聖誕節後第一個周日", stat: false },
+
+      // 2027
+      "2027-01-01": { name: "元旦", stat: true },
+      "2027-02-06": { name: "農曆年初一", stat: true },
+      "2027-02-08": { name: "農曆年初三", stat: true },
+      "2027-02-09": { name: "農曆年初四", stat: true },
+      "2027-03-26": { name: "耶穌受難節", stat: false },
+      "2027-03-27": { name: "耶穌受難節翌日", stat: false },
+      "2027-03-29": { name: "復活節星期一", stat: false },
+      "2027-04-05": { name: "清明節", stat: true },
+      "2027-05-01": { name: "勞動節", stat: true },
+      "2027-05-13": { name: "佛誕", stat: true },
+      "2027-06-09": { name: "端午節", stat: true },
+      "2027-07-01": { name: "香港特別行政區成立紀念日", stat: true },
+      "2027-09-16": { name: "中秋節翌日", stat: true },
+      "2027-10-01": { name: "國慶日", stat: true },
+      "2027-10-08": { name: "重陽節", stat: true },
+      "2027-12-25": { name: "聖誕節", stat: true },
+      "2027-12-27": { name: "聖誕節後第一個周日", stat: false }
+    };
+
+    // Statutory-only days that are NOT general public holidays (e.g., Winter Solstice option or Easter Monday from 2026)
+    const EXTRA_STATUTORY = {
+      "2025-12-21": "冬至(勞工假選項)",
+      "2026-04-06": "復活節星期一(勞工假)",
+      "2026-12-22": "冬至(勞工假選項)",
+      "2027-03-29": "復活節星期一(勞工假)",
+      "2027-12-22": "冬至(勞工假選項)"
+    };
+
+    function lYearDays(y) {
+      let i, sum = 348;
+      for (i = 0x8000; i > 0x8; i >>= 1) sum += (LUNAR_INFO[y - 1900] & i) ? 1 : 0;
+      return sum + leapDays(y);
+    }
+    function leapDays(y) {
+      if (leapMonth(y)) return (LUNAR_INFO[y - 1900] & 0x10000) ? 30 : 29;
+      return 0;
+    }
+    function leapMonth(y) {
+      return LUNAR_INFO[y - 1900] & 0xf;
+    }
+    function monthDays(y, m) {
+      return (LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29;
+    }
+
+    function solarToLunar(y, m, d) {
+      let baseDate = new Date(Date.UTC(1900, 0, 31));
+      let objDate = new Date(Date.UTC(y, m - 1, d));
+      let offset = Math.round((objDate - baseDate) / 86400000);
+      let i, leap = 0, temp = 0;
+
+      for (i = 1900; i < 2101 && offset > 0; i++) {
+        temp = lYearDays(i);
+        offset -= temp;
+      }
+      if (offset < 0) {
+        offset += temp;
+        i--;
+      }
+      let year = i;
+      leap = leapMonth(i);
+      let isLeap = false;
+
+      for (i = 1; i < 13 && offset > 0; i++) {
+        if (leap > 0 && i === (leap + 1) && !isLeap) {
+          --i;
+          isLeap = true;
+          temp = leapDays(year);
+        } else {
+          temp = monthDays(year, i);
+        }
+        if (isLeap && i === (leap + 1)) isLeap = false;
+        offset -= temp;
+      }
+      if (offset === 0 && leap > 0 && i === leap + 1) {
+        if (isLeap) isLeap = false;
+        else { isLeap = true; --i; }
+      }
+      if (offset < 0) {
+        offset += temp;
+        --i;
+      }
+      let month = i;
+      let day = offset + 1;
+
+      const gzYear = GAN[(year - 4) % 10] + ZHI[(year - 4) % 12];
+      const animal = ANIMALS[(year - 4) % 12];
+      const monthName = (isLeap ? "閏" : "") + LUNAR_MONTHS[month - 1];
+      const dayName = LUNAR_DAYS[day - 1];
+
+      // Traditional festivals
+      let festival = "";
+      if (!isLeap) {
+        if (month === 1 && day === 1) festival = "春節";
+        else if (month === 1 && day === 15) festival = "元宵節";
+        else if (month === 5 && day === 5) festival = "端午節";
+        else if (month === 7 && day === 7) festival = "七夕";
+        else if (month === 7 && day === 15) festival = "盂蘭節";
+        else if (month === 8 && day === 15) festival = "中秋節";
+        else if (month === 9 && day === 9) festival = "重陽節";
+        else if (month === 12 && day === 8) festival = "臘八節";
+        else if (month === 12 && day === monthDays(year, 12)) festival = "除夕";
+      }
+
+      // Solar term check
+      let term = getSolarTerm(y, m, d);
+
+      return { year, month, day, isLeap, gzYear, animal, monthName, dayName, festival, term };
+    }
+
+    function getSolarTerm(y, m, d) {
+      const idx1 = (m - 1) * 2;
+      const idx2 = (m - 1) * 2 + 1;
+      const d1 = sTermDay(y, idx1);
+      const d2 = sTermDay(y, idx2);
+      if (d === d1) return SOLAR_TERMS[idx1];
+      if (d === d2) return SOLAR_TERMS[idx2];
+      return "";
+    }
+
+    function sTermDay(y, n) {
+      const offDate = new Date((31556925974.7 * (y - 1900) + S_TERM_INFO[n] * 60000) + Date.UTC(1900, 0, 6, 2, 5));
+      return offDate.getUTCDate();
+    }
+
+    // Almanac / Tung Shing Engine
+    const JIAN_CHU = [
+      { name: "建日", type: "黑道", good: false, yi: "出行、上任、會友、祈福", ji: "動土、開倉、掘井、嫁娶" },
+      { name: "除日", type: "黃道", good: true, yi: "沐浴、掃舍、求醫、解除、祭祀", ji: "嫁娶、赴任、遠行、開市" },
+      { name: "滿日", type: "黑道", good: false, yi: "祈福、開市、立券、納財、祭祀", ji: "服藥、栽種、下葬、求醫" },
+      { name: "平日", type: "黑道", good: false, yi: "修飾垣牆、平治道途、塗泥", ji: "祈福、求嗣、嫁娶、開市" },
+      { name: "定日", type: "黃道", good: true, yi: "嫁娶、納采、入學、冠笄、立券", ji: "訴訟、出行、交戰、動土" },
+      { name: "執日", type: "黃道", good: true, yi: "祭祀、祈福、捕捉、造屋、立券", ji: "開市、納財、出行、搬遷" },
+      { name: "破日", type: "黑道", good: false, yi: "破屋、壞垣、求醫、治病", ji: "嫁娶、簽約、開市、搬遷、出行" },
+      { name: "危日", type: "黃道", good: true, yi: "安床、祭祀、祈福、納表", ji: "登高、行船、出行、動土" },
+      { name: "成日", type: "黃道", good: true, yi: "開市、立券、嫁娶、入學、搬遷、納財", ji: "訴訟、爭執" },
+      { name: "收日", type: "黑道", good: false, yi: "納財、收債、祭祀、入學、捕捉", ji: "開市、安葬、出行、針灸" },
+      { name: "開日", type: "黃道", good: true, yi: "開市、交易、立券、嫁娶、出行、祈福", ji: "安葬、破土" },
+      { name: "閉日", type: "黑道", good: false, yi: "修築堤防、補垣、塞穴、祭祀", ji: "開市、出行、求醫、嫁娶" }
+    ];
+
+    const XI_SHEN = ["東北","西北","西南","正南","東南","東北","西北","西南","正南","東南"];
+    const CAI_SHEN = ["東北","東北","正東","正東","正南","正南","西南","西南","正西","正西"];
+    const FU_SHEN = ["正北","西南","西北","東南","東北","正北","西南","西北","東南","東北"];
+
+    function getAlmanac(y, m, d, lunar) {
+      const base = Date.UTC(1900, 0, 31);
+      const cur = Date.UTC(y, m - 1, d);
+      const dayOffset = Math.round((cur - base) / 86400000);
+
+      // Day GanZhi (1900-01-31 was Jia-Chen: gan=0, zhi=4)
+      const dayGanIdx = (dayOffset + 40) % 10;
+      const dayZhiIdx = (dayOffset + 4) % 12;
+      const gzDay = GAN[dayGanIdx] + ZHI[dayZhiIdx];
+
+      // Month GanZhi approximation based on solar month
+      const mZhiIdx = (m + 1) % 12;
+      const yGanIdx = (lunar.year - 4) % 10;
+      const mGanIdx = ((yGanIdx % 5) * 2 + m + 1) % 10;
+      const gzMonth = GAN[mGanIdx] + ZHI[mZhiIdx];
+
+      // Jian-Chu 12 Gods
+      const jcIdx = (dayZhiIdx - mZhiIdx + 12) % 12;
+      const jc = JIAN_CHU[jcIdx];
+
+      // Clash (沖煞)
+      const clashZhiIdx = (dayZhiIdx + 6) % 12;
+      const clashAnimal = ANIMALS[clashZhiIdx];
+      const shaDirs = ["南","東","北","西"];
+      const shaDir = shaDirs[dayZhiIdx % 4];
+
+      return {
+        gzMonth,
+        gzDay,
+        jc,
+        clash: `沖${clashAnimal} (${ZHI[clashZhiIdx]}) 煞${shaDir}`,
+        xi: XI_SHEN[dayGanIdx],
+        cai: CAI_SHEN[dayGanIdx],
+        fu: FU_SHEN[dayGanIdx]
+      };
+    }
+
+    // State
+    const today = new Date();
+    let curYear = today.getFullYear();
+    let curMonth = today.getMonth() + 1;
+    let selectedDate = new Date(curYear, curMonth - 1, today.getDate());
+
+    const yearSelect = document.getElementById("yearSelect");
+    const monthSelect = document.getElementById("monthSelect");
+    const calendarGrid = document.getElementById("calendarGrid");
+    const lunarBanner = document.getElementById("lunarBanner");
+    const showStatCheckbox = document.getElementById("showStat");
+
+    // Populate dropdowns
+    for (let y = 1950; y <= 2099; y++) {
+      const opt = document.createElement("option");
+      opt.value = y;
+      opt.textContent = y + "年";
+      yearSelect.appendChild(opt);
+    }
+    for (let m = 1; m <= 12; m++) {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = m + "月";
+      monthSelect.appendChild(opt);
+    }
+
+    function pad(n) { return n < 10 ? "0" + n : "" + n; }
+    function dateKey(y, m, d) { return `${y}-${pad(m)}-${pad(d)}`; }
+
+    function renderCalendar() {
+      yearSelect.value = curYear;
+      monthSelect.value = curMonth;
+      calendarGrid.innerHTML = "";
+
+      const firstDay = new Date(curYear, curMonth - 1, 1);
+      const startWeekday = firstDay.getDay();
+      const daysInMonth = new Date(curYear, curMonth, 0).getDate();
+      const prevMonthDays = new Date(curYear, curMonth - 1, 0).getDate();
+
+      const showStat = showStatCheckbox.checked;
+      const cells = [];
+
+      // Leading days
+      for (let i = startWeekday - 1; i >= 0; i--) {
+        const pm = curMonth === 1 ? 12 : curMonth - 1;
+        const py = curMonth === 1 ? curYear - 1 : curYear;
+        cells.push({ y: py, m: pm, d: prevMonthDays - i, other: true });
+      }
+      // Current month days
+      for (let d = 1; d <= daysInMonth; d++) {
+        cells.push({ y: curYear, m: curMonth, d, other: false });
+      }
+      // Trailing days to fill 42 cells (6 rows)
+      let nextD = 1;
+      while (cells.length < 42) {
+        const nm = curMonth === 12 ? 1 : curMonth + 1;
+        const ny = curMonth === 12 ? curYear + 1 : curYear;
+        cells.push({ y: ny, m: nm, d: nextD++, other: true });
+      }
+
+      // Banner info
+      const firstLunar = solarToLunar(curYear, curMonth, 1);
+      const lastLunar = solarToLunar(curYear, curMonth, daysInMonth);
+      const todayLunar = solarToLunar(today.getFullYear(), today.getMonth() + 1, today.getDate());
+      const monthRange = firstLunar.monthName === lastLunar.monthName
+        ? firstLunar.monthName
+        : `${firstLunar.monthName}至${lastLunar.monthName}`;
+      lunarBanner.textContent = `農曆${firstLunar.gzYear}年【${firstLunar.animal}】${monthRange} ・ 今日：${todayLunar.monthName}${todayLunar.dayName}`;
+
+      cells.forEach((cell, idx) => {
+        const div = document.createElement("div");
+        div.className = "day-cell";
+        if (cell.other) div.classList.add("other-month");
+
+        const weekday = idx % 7;
+        if (weekday === 0) div.classList.add("is-sun");
+
+        const isToday = cell.y === today.getFullYear() && cell.m === (today.getMonth() + 1) && cell.d === today.getDate();
+        if (isToday) div.classList.add("today");
+
+        const key = dateKey(cell.y, cell.m, cell.d);
+        const hol = HK_HOLIDAYS[key];
+        const extraStat = EXTRA_STATUTORY[key];
+        const lunar = solarToLunar(cell.y, cell.m, cell.d);
+
+        if (hol) div.classList.add("is-holiday");
+
+        const solarNum = document.createElement("div");
+        solarNum.className = "solar-num";
+        solarNum.textContent = cell.d;
+
+        const sub = document.createElement("div");
+        sub.className = "lunar-sub";
+
+        if (hol) {
+          sub.textContent = hol.name.length > 4 ? hol.name.slice(0, 4) : hol.name;
+          sub.classList.add("holiday-txt");
+        } else if (lunar.festival) {
+          sub.textContent = lunar.festival;
+          sub.classList.add("holiday-txt");
+        } else if (lunar.term) {
+          sub.textContent = lunar.term;
+          sub.classList.add("solar-txt");
+        } else if (lunar.day === 1) {
+          sub.textContent = lunar.monthName;
+          sub.classList.add("first-day");
+        } else {
+          sub.textContent = lunar.dayName;
+        }
+
+        const dots = document.createElement("div");
+        dots.className = "dot-row";
+        if (hol) {
+          const dh = document.createElement("span");
+          dh.className = "dot-hol";
+          dots.appendChild(dh);
+        }
+        if (showStat && ((hol && hol.stat) || extraStat)) {
+          const ds = document.createElement("span");
+          ds.className = "dot-stat";
+          dots.appendChild(ds);
+        }
+
+        div.appendChild(solarNum);
+        div.appendChild(sub);
+        div.appendChild(dots);
+
+        div.addEventListener("click", () => openDayModal(cell.y, cell.m, cell.d));
+        calendarGrid.appendChild(div);
+      });
+    }
+
+    // Modal handlers
+    const dayModal = document.getElementById("dayModal");
+    function openDayModal(y, m, d) {
+      selectedDate = new Date(y, m - 1, d);
+      const lunar = solarToLunar(y, m, d);
+      const alm = getAlmanac(y, m, d, lunar);
+      const key = dateKey(y, m, d);
+      const hol = HK_HOLIDAYS[key];
+      const extraStat = EXTRA_STATUTORY[key];
+
+      document.getElementById("mSolarTitle").textContent = `${y}年${m}月${d}日 ${WEEKDAYS[selectedDate.getDay()]}`;
+      document.getElementById("mLunarTitle").textContent = `農曆${lunar.gzYear}年 (${lunar.animal}) ${lunar.monthName}${lunar.dayName}`;
+
+      const badges = document.getElementById("mBadges");
+      badges.innerHTML = "";
+      if (hol) {
+        badges.innerHTML += `<span class="badge badge-hol">香港公眾假期：${hol.name}</span>`;
+        if (hol.stat) badges.innerHTML += `<span class="badge badge-stat">法定勞工假期</span>`;
+      } else if (extraStat) {
+        badges.innerHTML += `<span class="badge badge-stat">${extraStat}</span>`;
+      }
+      if (lunar.festival) badges.innerHTML += `<span class="badge badge-hol">${lunar.festival}</span>`;
+      if (lunar.term) badges.innerHTML += `<span class="badge badge-solar">節氣：${lunar.term}</span>`;
+
+      const jcClass = alm.jc.good ? "badge-ausp" : "badge-inausp";
+      badges.innerHTML += `<span class="badge ${jcClass}">${alm.jc.name}（${alm.jc.type}${alm.jc.good ? "吉日" : "凶日"}）</span>`;
+
+      document.getElementById("mAlmanac").innerHTML = `
+        <div class="almanac-item"><b>干支八字</b>${lunar.gzYear}年 ${alm.gzMonth}月 ${alm.gzDay}日</div>
+        <div class="almanac-item"><b>今日沖煞</b>${alm.clash}</div>
+        <div class="almanac-item"><b>吉神方位</b>喜神${alm.xi} ・ 財神${alm.cai}</div>
+        <div class="almanac-item"><b>福神方位</b>福神${alm.fu}</div>
+      `;
+
+      document.getElementById("mYi").textContent = alm.jc.yi;
+      document.getElementById("mJi").textContent = alm.jc.ji;
+
+      dayModal.classList.add("open");
+    }
+
+    document.getElementById("closeModal").addEventListener("click", () => dayModal.classList.remove("open"));
+    dayModal.addEventListener("click", (e) => { if (e.target === dayModal) dayModal.classList.remove("open"); });
+
+    document.getElementById("prevDayBtn").addEventListener("click", () => {
+      selectedDate.setDate(selectedDate.getDate() - 1);
+      curYear = selectedDate.getFullYear();
+      curMonth = selectedDate.getMonth() + 1;
+      renderCalendar();
+      openDayModal(curYear, curMonth, selectedDate.getDate());
+    });
+    document.getElementById("nextDayBtn").addEventListener("click", () => {
+      selectedDate.setDate(selectedDate.getDate() + 1);
+      curYear = selectedDate.getFullYear();
+      curMonth = selectedDate.getMonth() + 1;
+      renderCalendar();
+      openDayModal(curYear, curMonth, selectedDate.getDate());
+    });
+    document.getElementById("modalTodayBtn").addEventListener("click", () => {
+      const now = new Date();
+      curYear = now.getFullYear();
+      curMonth = now.getMonth() + 1;
+      renderCalendar();
+      openDayModal(curYear, curMonth, now.getDate());
+    });
+
+    // Navigation
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      if (curMonth === 1) { curMonth = 12; curYear--; } else curMonth--;
+      renderCalendar();
+    });
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      if (curMonth === 12) { curMonth = 1; curYear++; } else curMonth++;
+      renderCalendar();
+    });
+    yearSelect.addEventListener("change", () => { curYear = parseInt(yearSelect.value, 10); renderCalendar(); });
+    monthSelect.addEventListener("change", () => { curMonth = parseInt(monthSelect.value, 10); renderCalendar(); });
+    showStatCheckbox.addEventListener("change", renderCalendar);
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      const now = new Date();
+      curYear = now.getFullYear();
+      curMonth = now.getMonth() + 1;
+      renderCalendar();
+    });
+
+    // Touch swipe support
+    let touchStartX = 0;
+    const swipeArea = document.getElementById("calSwipeArea");
+    swipeArea.addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+    swipeArea.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(dx) > 45) {
+        if (dx < 0) document.getElementById("nextMonth").click();
+        else document.getElementById("prevMonth").click();
+      }
+    }, { passive: true });
+
+    renderCalendar();
+
+    // Register PWA Service Worker
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.error("SW registration failed:", err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

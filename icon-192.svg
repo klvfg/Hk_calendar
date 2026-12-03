@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="192" height="192">
+  <rect width="512" height="512" rx="112" fill="#b91c1c"/>
+  <rect x="64" y="96" width="384" height="336" rx="44" fill="#ffffff"/>
+  <rect x="64" y="96" width="384" height="96" rx="44" fill="#991b1b"/>
+  <rect x="64" y="152" width="384" height="40" fill="#991b1b"/>
+  <text x="256" y="325" font-size="150" font-weight="700" text-anchor="middle" fill="#1e293b" font-family="sans-serif">曆</text>
+</svg>
